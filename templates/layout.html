@@ -1,31 +1,64 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>MyCrypto</title>
-</head>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background-color: #f4f6f8;
+        margin: 40px;
+    }
 
-<body>
+    h1 {
+        color: #1f2937;
+    }
 
-<header>
-    <h1>myCRYPTO</h1>
+    h2 {
+        color: #374151;
+    }
 
-    <nav>
-        <a href="/">Inicio</a> |
-        <a href="/purchase">Compra</a> |
-        <a href="/status">Status</a>
-    </nav>
+    nav a {
+        text-decoration: none;
+        margin-right: 10px;
+        color: #2563eb;
+    }
 
-    <hr>
-</header>
+    nav a.active {
+        font-weight: bold;
+        color: #111827;
+    }
+
+    table {
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px 12px;
+    }
+
+    button {
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        cursor: pointer;
+        margin-right: 10px;
+    }
+
+    button:hover {
+        background-color: #1e40af;
+    }
+
+    footer {
+        margin-top: 30px;
+        color: #6b7280;
+    }
+</style>
+<nav>
+    <a href="/" class="{% if request.path == '/' %}active{% endif %}">Inicio</a> |
+    <a href="/purchase" class="{% if request.path == '/purchase' %}active{% endif %}">Compra</a> |
+    <a href="/status" class="{% if request.path == '/status' %}active{% endif %}">Status</a>
+</nav>
+
+<hr>
 
 {% block content %}
 {% endblock %}
-
-<footer>
-    <hr>
-    <p>© 2026 - Proyecto Bootcamp</p>
-</footer>
-
-</body>
-</html>

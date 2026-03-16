@@ -4,34 +4,61 @@
 <h2>Compra de criptos</h2>
 
 <form method="POST">
+
     <p>
         <label>From:</label>
-        <select name="moneda_from">
+        <select name="moneda_from" required>
             {% for moneda in monedas %}
-                <option value="{{ moneda }}">{{ moneda }}</option>
+                <option value="{{ moneda }}"
+                    {% if moneda == moneda_from %}selected{% endif %}>
+                    {{ moneda }}
+                </option>
             {% endfor %}
         </select>
     </p>
 
     <p>
         <label>Cantidad from:</label>
-        <input type="number" step="any" name="cantidad_from" required>
+        <input
+            type="number"
+            step="any"
+            name="cantidad_from"
+            value="{{ cantidad_from }}"
+            required
+        >
     </p>
 
     <p>
         <label>To:</label>
-        <select name="moneda_to">
+        <select name="moneda_to" required>
             {% for moneda in monedas %}
-                <option value="{{ moneda }}">{{ moneda }}</option>
+                <option value="{{ moneda }}"
+                    {% if moneda == moneda_to %}selected{% endif %}>
+                    {{ moneda }}
+                </option>
             {% endfor %}
         </select>
     </p>
 
     <p>
         <label>Cantidad to:</label>
-        <input type="number" step="any" name="cantidad_to" required>
+        <input
+            type="number"
+            step="any"
+            name="cantidad_to"
+            value="{{ cantidad_to }}"
+        >
     </p>
 
-    <button type="submit">Guardar movimiento</button>
+    <button type="submit" name="action" value="calcular">Calcular</button>
+    <button type="submit" name="action" value="guardar">Aceptar</button>
+
 </form>
+
+{% if error %}
+<p style="color:red; font-weight:bold;">
+    {{ error }}
+</p>
+{% endif %}
+
 {% endblock %}

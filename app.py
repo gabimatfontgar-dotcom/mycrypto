@@ -22,35 +22,6 @@ def inicio():
     return render_template("index.html", movimientos=movimientos)
 
 
-@app.route("/purchase", methods=["GET", "POST"])
-def purchase():
-    monedas = ["EUR", "BTC", "ETH", "USDT", "BNB", "XRP", "ADA", "SOL", "DOT", "MATIC"]
-
-    if request.method == "POST":
-        moneda_from = request.form["moneda_from"]
-        cantidad_from = float(request.form["cantidad_from"])
-        moneda_to = request.form["moneda_to"]
-        cantidad_to = float(request.form["cantidad_to"])
-
-        # Validación 1: no permitir misma moneda
-        if moneda_from == moneda_to:
-            return "No puedes convertir una moneda a sí misma"
-
-        # Validación 2: no permitir cantidades negativas o cero
-        if cantidad_from <= 0 or cantidad_to <= 0:
-            return "Las cantidades deben ser mayores que 0"
-
-        ahora = datetime.now()
-        date = ahora.strftime("%Y-%m-%d")
-        time = ahora.strftime("%H:%M:%S")
-
-        insert_movimiento(date, time, moneda_from, cantidad_from, moneda_to, cantidad_to)
-
-        return redirect("/")
-
-    return render_template("purchase.html", monedas=monedas)
-
-
 def obtener_precio_actual(moneda):
     url = "https://pro-api.coinmarketcap.com/v2/tools/price-conversion"
 
@@ -76,6 +47,181 @@ def obtener_precio_actual(moneda):
 
     except Exception:
         return 0
+
+
+def obtener_saldo(moneda):
+    movimientos = get_movimientos()
+
+    entrada = sum(m["cantidad_to"] for m in movimientos if m["moneda_to"] == moneda)
+    salida = sum(m["cantidad_from"] for m in movimientos if m["moneda_from"] == moneda)
+
+    return entrada - salida
+
+
+@app.route("/purchase", methods=["GET", "POST"])
+def purchase():
+    monedas = ["EUR", "BTC", "ETH", "USDT", "BNB", "XRP", "ADA", "SOL", "DOT", "MATIC"]
+
+    moneda_from = "EUR"
+    moneda_to = "BTC"
+    cantidad_from = ""
+    cantidad_to = ""
+    error = ""
+
+    if request.method == "POST":
+        moneda_from = request.form["moneda_from"]
+        moneda_to = request.form["moneda_to"]
+        cantidad_from = request.form["cantidad_from"]
+        action = request.form["action"]
+
+        try:
+            cantidad_from_float = float(cantidad_from)
+        except ValueError:
+            error = "La cantidad from no es válida"
+            return render_template(
+                "purchase.html",
+                monedas=monedas,
+                moneda_from=moneda_from,
+                moneda_to=moneda_to,
+                cantidad_from=cantidad_from,
+                cantidad_to=cantidad_to,
+                error=error
+            )
+
+        if moneda_from == moneda_to:
+            error = "No puedes convertir una moneda a sí misma"
+            return render_template(
+                "purchase.html",
+                monedas=monedas,
+                moneda_from=moneda_from,
+                moneda_to=moneda_to,
+                cantidad_from=cantidad_from,
+                cantidad_to=cantidad_to,
+                error=error
+            )
+
+        if cantidad_from_float <= 0:
+            error = "La cantidad from debe ser mayor que 0"
+            return render_template(
+                "purchase.html",
+                monedas=monedas,
+                moneda_from=moneda_from,
+                moneda_to=moneda_to,
+                cantidad_from=cantidad_from,
+                cantidad_to=cantidad_to,
+                error=error
+            )
+
+        if action == "calcular":
+            if moneda_from == "EUR":
+                precio = obtener_precio_actual(moneda_to)
+
+                if precio == 0:
+                    error = "Error obteniendo el precio actual"
+                else:
+                    cantidad_to = round(cantidad_from_float / precio, 6)
+
+            elif moneda_to == "EUR":
+                precio = obtener_precio_actual(moneda_from)
+
+                if precio == 0:
+                    error = "Error obteniendo el precio actual"
+                else:
+                    cantidad_to = round(cantidad_from_float * precio, 2)
+
+            else:
+                saldo = obtener_saldo(moneda_from)
+
+                if cantidad_from_float > saldo:
+                    error = "No tienes suficiente saldo para esta operación"
+                else:
+                    precio_from = obtener_precio_actual(moneda_from)
+                    precio_to = obtener_precio_actual(moneda_to)
+
+                    if precio_from == 0 or precio_to == 0:
+                        error = "Error obteniendo el precio actual"
+                    else:
+                        valor_en_euros = cantidad_from_float * precio_from
+                        cantidad_to = round(valor_en_euros / precio_to, 6)
+
+            return render_template(
+                "purchase.html",
+                monedas=monedas,
+                moneda_from=moneda_from,
+                moneda_to=moneda_to,
+                cantidad_from=cantidad_from,
+                cantidad_to=cantidad_to,
+                error=error
+            )
+
+        if action == "guardar":
+            cantidad_to = request.form["cantidad_to"]
+
+            try:
+                cantidad_to_float = float(cantidad_to)
+            except ValueError:
+                error = "La cantidad to no es válida"
+                return render_template(
+                    "purchase.html",
+                    monedas=monedas,
+                    moneda_from=moneda_from,
+                    moneda_to=moneda_to,
+                    cantidad_from=cantidad_from,
+                    cantidad_to=cantidad_to,
+                    error=error
+                )
+
+            if cantidad_to_float <= 0:
+                error = "La cantidad to debe ser mayor que 0"
+                return render_template(
+                    "purchase.html",
+                    monedas=monedas,
+                    moneda_from=moneda_from,
+                    moneda_to=moneda_to,
+                    cantidad_from=cantidad_from,
+                    cantidad_to=cantidad_to,
+                    error=error
+                )
+
+            if moneda_from != "EUR":
+                saldo = obtener_saldo(moneda_from)
+
+                if cantidad_from_float > saldo:
+                    error = "No tienes suficiente saldo para esta operación"
+                    return render_template(
+                        "purchase.html",
+                        monedas=monedas,
+                        moneda_from=moneda_from,
+                        moneda_to=moneda_to,
+                        cantidad_from=cantidad_from,
+                        cantidad_to=cantidad_to,
+                        error=error
+                    )
+
+            ahora = datetime.now()
+            date = ahora.strftime("%Y-%m-%d")
+            time = ahora.strftime("%H:%M:%S")
+
+            insert_movimiento(
+                date,
+                time,
+                moneda_from,
+                cantidad_from_float,
+                moneda_to,
+                cantidad_to_float
+            )
+
+            return redirect("/")
+
+    return render_template(
+        "purchase.html",
+        monedas=monedas,
+        moneda_from=moneda_from,
+        moneda_to=moneda_to,
+        cantidad_from=cantidad_from,
+        cantidad_to=cantidad_to,
+        error=error
+    )
 
 
 @app.route("/status")
