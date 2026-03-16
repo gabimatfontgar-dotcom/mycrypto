@@ -32,6 +32,14 @@ def purchase():
         moneda_to = request.form["moneda_to"]
         cantidad_to = float(request.form["cantidad_to"])
 
+        # Validación 1: no permitir misma moneda
+        if moneda_from == moneda_to:
+            return "No puedes convertir una moneda a sí misma"
+
+        # Validación 2: no permitir cantidades negativas o cero
+        if cantidad_from <= 0 or cantidad_to <= 0:
+            return "Las cantidades deben ser mayores que 0"
+
         ahora = datetime.now()
         date = ahora.strftime("%Y-%m-%d")
         time = ahora.strftime("%H:%M:%S")
