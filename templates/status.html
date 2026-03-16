@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<h2>Estado de la inversión</h2>
+
+<p>Invertido: {{ "%.2f"|format(invertido) }} €</p>
+<p>Recuperado: {{ "%.2f"|format(recuperado) }} €</p>
+<p>Valor de compra: {{ "%.2f"|format(valor_compra) }} €</p>
+<p>Valor actual: {{ "%.2f"|format(valor_actual) }} €</p>
+<p>Ganancia / Pérdida: {{ "%.2f"|format(ganancia) }} €</p>
+
+<h3>Criptomonedas en cartera</h3>
+
+<ul>
+{% for moneda, cantidad in cartera.items() %}
+    {% if cantidad > 0 %}
+        <li>{{ moneda }} : {{ "%.6f"|format(cantidad) }}</li>
+    {% endif %}
+{% endfor %}
+</ul>
+
+{% endblock %}

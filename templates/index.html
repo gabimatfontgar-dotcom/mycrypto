@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<h2>Movimientos</h2>
+
+{% if movimientos %}
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>Moneda from</th>
+            <th>Cantidad from</th>
+            <th>Moneda to</th>
+            <th>Cantidad to</th>
+        </tr>
+
+        {% for movimiento in movimientos %}
+        <tr>
+            <td>{{ movimiento["date"] }}</td>
+            <td>{{ movimiento["time"] }}</td>
+            <td>{{ movimiento["moneda_from"] }}</td>
+            <td>{{ movimiento["cantidad_from"] }}</td>
+            <td>{{ movimiento["moneda_to"] }}</td>
+            <td>{{ movimiento["cantidad_to"] }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+{% else %}
+    <p>SIN MOVIMIENTOS</p>
+{% endif %}
+{% endblock %}

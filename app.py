@@ -1,0 +1,121 @@
+import os
+from datetime import datetime
+
+import requests
+from dotenv import load_dotenv
+from flask import Flask, render_template, request, redirect
+
+from database import create_table, insert_movimiento, get_movimientos
+
+load_dotenv()
+
+app = Flask(__name__)
+
+create_table()
+
+API_KEY = os.getenv("API_KEY")
+
+
+@app.route("/")
+def inicio():
+    movimientos = get_movimientos()
+    return render_template("index.html", movimientos=movimientos)
+
+
+@app.route("/purchase", methods=["GET", "POST"])
+def purchase():
+    monedas = ["EUR", "BTC", "ETH", "USDT", "BNB", "XRP", "ADA", "SOL", "DOT", "MATIC"]
+
+    if request.method == "POST":
+        moneda_from = request.form["moneda_from"]
+        cantidad_from = float(request.form["cantidad_from"])
+        moneda_to = request.form["moneda_to"]
+        cantidad_to = float(request.form["cantidad_to"])
+
+        ahora = datetime.now()
+        date = ahora.strftime("%Y-%m-%d")
+        time = ahora.strftime("%H:%M:%S")
+
+        insert_movimiento(date, time, moneda_from, cantidad_from, moneda_to, cantidad_to)
+
+        return redirect("/")
+
+    return render_template("purchase.html", monedas=monedas)
+
+
+def obtener_precio_actual(moneda):
+    url = "https://pro-api.coinmarketcap.com/v2/tools/price-conversion"
+
+    headers = {
+        "X-CMC_PRO_API_KEY": API_KEY,
+        "Accept": "application/json"
+    }
+
+    params = {
+        "amount": 1,
+        "symbol": moneda,
+        "convert": "EUR"
+    }
+
+    try:
+        response = requests.get(url, headers=headers, params=params, timeout=10)
+
+        if response.status_code != 200:
+            return 0
+
+        data = response.json()
+        return data["data"][0]["quote"]["EUR"]["price"]
+
+    except Exception:
+        return 0
+
+
+@app.route("/status")
+def status():
+    movimientos = get_movimientos()
+
+    invertido = 0
+    recuperado = 0
+    cartera = {}
+
+    for m in movimientos:
+        if m["moneda_from"] == "EUR":
+            invertido += m["cantidad_from"]
+
+        if m["moneda_to"] == "EUR":
+            recuperado += m["cantidad_to"]
+
+        moneda_from = m["moneda_from"]
+        moneda_to = m["moneda_to"]
+        cantidad_from = m["cantidad_from"]
+        cantidad_to = m["cantidad_to"]
+
+        if moneda_from != "EUR":
+            cartera[moneda_from] = cartera.get(moneda_from, 0) - cantidad_from
+
+        if moneda_to != "EUR":
+            cartera[moneda_to] = cartera.get(moneda_to, 0) + cantidad_to
+
+    valor_compra = invertido - recuperado
+    valor_actual = 0
+
+    for moneda, cantidad in cartera.items():
+        if cantidad > 0:
+            precio = obtener_precio_actual(moneda)
+            valor_actual += cantidad * precio
+
+    ganancia = valor_actual - valor_compra
+
+    return render_template(
+        "status.html",
+        invertido=invertido,
+        recuperado=recuperado,
+        valor_compra=valor_compra,
+        valor_actual=valor_actual,
+        ganancia=ganancia,
+        cartera=cartera
+    )
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
